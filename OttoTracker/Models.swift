@@ -39,3 +39,23 @@ final class ActivityRecord {
         }
     }
 }
+
+
+@Model
+final class CareReminder {
+    var title: String
+    var category: String
+    var hour: Int
+    var minute: Int
+    var isEnabled: Bool
+    var notificationID: String
+
+    init(title: String, category: String, hour: Int, minute: Int, isEnabled: Bool = true, notificationID: String = UUID().uuidString) {
+        self.title = title
+        self.category = category
+        self.hour = hour
+        self.minute = minute
+        self.isEnabled = isEnabled
+        self.notificationID = notificationID
+    }
+}
