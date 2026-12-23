@@ -326,6 +326,13 @@ struct ContentView: View {
                     }
                 }
             }
+            Section("Care tools") {
+                NavigationLink {
+                    ReminderCenter()
+                } label: {
+                    Label("Reminders", systemImage: "bell.badge")
+                }
+            }
             Section("More tracking") {
                 moreRow("Growth", symbol: "ruler", kind: "Growth")
                 moreRow("Health & medication", symbol: "cross.case", kind: "Health")
@@ -408,6 +415,10 @@ struct ActivityLogger: View {
     @State private var startedAt = Date.now
     @State private var endedAt = Date.now
     @State private var includeEnd = false
+    @State private var milkType = "Formula"
+    @State private var formulaName = ""
+    @State private var amount = ""
+    @State private var amountUnit = "oz"
     let onSave: (String, String, Date, Date?) -> Void
 
     private let kinds = ["Breastfeeding", "Bottle", "Pumping", "Solids", "Diaper", "Sleep", "Growth", "Health", "Milestone", "Routine", "Note"]
@@ -424,7 +435,26 @@ struct ActivityLogger: View {
                     Picker("Activity", selection: $kind) {
                         ForEach(kinds, id: \.self) { Text($0).tag($0) }
                     }
-                    if kind == "Diaper" {
+                    if kind == "Bottle" {
+                        Picker("Milk", selection: $milkType) {
+                            Text("Formula").tag("Formula")
+                            Text("Breast milk").tag("Breast milk")
+                            Text("Donor milk").tag("Donor milk")
+                        }
+                        if milkType == "Formula" {
+                            TextField("Formula brand / name", text: $formulaName)
+                        }
+                        HStack {
+                            TextField("Amount", text: $amount)
+                                .keyboardType(.decimalPad)
+                            Picker("Unit", selection: $amountUnit) {
+                                Text("oz").tag("oz")
+                                Text("mL").tag("mL")
+                            }
+                            .pickerStyle(.segmented)
+                            .frame(maxWidth: 130)
+                        }
+                    } else if kind == "Diaper" {
                         Picker("Diaper", selection: $details) {
                             Text("Wet").tag("Wet")
                             Text("Dirty").tag("Dirty")
@@ -457,7 +487,17 @@ struct ActivityLogger: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        onSave(kind, details.trimmingCharacters(in: .whitespacesAndNewlines), startedAt, includeEnd ? endedAt : nil)
+                        let savedDetails: String
+                        if kind == "Bottle" {
+                            let name = formulaName.trimmingCharacters(in: .whitespacesAndNewlines)
+                            let amountText = amount.trimmingCharacters(in: .whitespacesAndNewlines)
+                            let product = milkType == "Formula" && !name.isEmpty ? " · " + name : ""
+                            let quantity = amountText.isEmpty ? "" : " · " + amountText + " " + amountUnit
+                            savedDetails = milkType + product + quantity
+                        } else {
+                            savedDetails = details.trimmingCharacters(in: .whitespacesAndNewlines)
+                        }
+                        onSave(kind, savedDetails, startedAt, includeEnd ? endedAt : nil)
                         dismiss()
                     }
                     .fontWeight(.semibold)
