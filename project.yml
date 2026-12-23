@@ -1,0 +1,24 @@
+name: OttoTracker
+options:
+  bundleIdPrefix: com.tnieson
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+targets:
+  OttoTracker:
+    type: application
+    platform: iOS
+    sources:
+      - path: OttoTracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tnieson.OttoTracker
+        PRODUCT_NAME: OttoTracker
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: OttoTracker
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+        CODE_SIGNING_ALLOWED: NO
