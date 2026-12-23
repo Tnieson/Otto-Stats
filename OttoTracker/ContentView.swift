@@ -160,7 +160,9 @@ struct ContentView: View {
 
     private func metricPill(_ title: String, value: Int, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: symbol).foregroundStyle(.secondary)
+            Image(systemName: symbol)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.primary)
             Text("\(value)").font(.title2.bold())
             Text(title).font(.caption).foregroundStyle(.secondary)
         }
@@ -180,19 +182,20 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
-                    .font(.title2)
-                    .foregroundStyle(.primary.opacity(0.75))
-                    .frame(width: 44, height: 44)
-                    .background(.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(Color.black.opacity(0.85))
+                    .frame(width: 50, height: 50)
+                    .background(.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(.headline)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    Text(subtitle).font(.caption).foregroundStyle(Color.black.opacity(0.68)).lineLimit(2)
                 }
                 Spacer(minLength: 4)
                 Button(action: addAction) {
                     Image(systemName: "plus")
-                        .font(.headline)
-                        .frame(width: 34, height: 34)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(Color.black.opacity(0.85))
+                        .frame(width: 38, height: 38)
                         .background(.white.opacity(0.75), in: Circle())
                 }
                 .buttonStyle(.plain)
@@ -201,6 +204,7 @@ struct ContentView: View {
             Button(action: action) {
                 Text(actionTitle)
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.black.opacity(0.88))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .background(.white.opacity(0.68), in: Capsule())
@@ -208,7 +212,9 @@ struct ContentView: View {
             .buttonStyle(.plain)
         }
         .padding(14)
+        .foregroundStyle(Color.black.opacity(0.88))
         .background(tint, in: RoundedRectangle(cornerRadius: 20))
+        .environment(\.colorScheme, .light)
     }
 
     private var sleepSubtitle: String {
@@ -419,6 +425,10 @@ struct ActivityLogger: View {
     @State private var formulaName = ""
     @State private var amount = ""
     @State private var amountUnit = "oz"
+    private let formulaSuggestions = [
+        "Similac", "Enfamil", "Kendamil", "Bobbie", "ByHeart",
+        "Gerber Good Start", "Earth's Best", "Parent's Choice", "Kirkland"
+    ]
     let onSave: (String, String, Date, Date?) -> Void
 
     private let kinds = ["Breastfeeding", "Bottle", "Pumping", "Solids", "Diaper", "Sleep", "Growth", "Health", "Milestone", "Routine", "Note"]
@@ -442,7 +452,24 @@ struct ActivityLogger: View {
                             Text("Donor milk").tag("Donor milk")
                         }
                         if milkType == "Formula" {
-                            TextField("Formula brand / name", text: $formulaName)
+                            TextField("Select or type formula brand", text: $formulaName)
+                                .textInputAutocapitalization(.words)
+                                .autocorrectionDisabled()
+                            VStack(alignment: .leading, spacing: 7) {
+                                Text("Quick fill")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 8) {
+                                        ForEach(formulaSuggestions, id: \.self) { suggestion in
+                                            Button(suggestion) { formulaName = suggestion }
+                                                .font(.subheadline.weight(.medium))
+                                                .buttonStyle(.bordered)
+                                                .tint(formulaName == suggestion ? .green : .secondary)
+                                        }
+                                    }
+                                }
+                            }
                         }
                         HStack {
                             TextField("Amount", text: $amount)
