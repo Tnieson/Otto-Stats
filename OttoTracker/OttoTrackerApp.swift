@@ -7,6 +7,6 @@ struct OttoTrackerApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: [BabyProfile.self, ActivityRecord.self])
+        .modelContainer(for: [BabyProfile.self, ActivityRecord.self, CareReminder.self])
     }
 }
