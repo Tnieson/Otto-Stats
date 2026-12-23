@@ -198,7 +198,7 @@ struct ActivityRow: View {
                 Text(record.startedAt.formatted(date: .omitted, time: .shortened))
                     .font(.caption.weight(.medium))
                 if let end = record.endedAt {
-                    Text(record.startedAt..<end, format: .components(style: . abbreviated))
+                    Text(record.startedAt..<end, format: .components(style: .abbreviated))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
