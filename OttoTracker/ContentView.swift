@@ -188,13 +188,14 @@ struct ContentView: View {
                     .background(.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(.headline)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    Text(subtitle).font(.caption).foregroundStyle(Color.black.opacity(0.68)).lineLimit(2)
                 }
                 Spacer(minLength: 4)
                 Button(action: addAction) {
                     Image(systemName: "plus")
-                        .font(.headline)
-                        .frame(width: 34, height: 34)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(Color.black.opacity(0.85))
+                        .frame(width: 38, height: 38)
                         .background(.white.opacity(0.75), in: Circle())
                 }
                 .buttonStyle(.plain)
@@ -203,6 +204,7 @@ struct ContentView: View {
             Button(action: action) {
                 Text(actionTitle)
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.black.opacity(0.88))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .background(.white.opacity(0.68), in: Capsule())
@@ -210,7 +212,9 @@ struct ContentView: View {
             .buttonStyle(.plain)
         }
         .padding(14)
+        .foregroundStyle(Color.black.opacity(0.88))
         .background(tint, in: RoundedRectangle(cornerRadius: 20))
+        .environment(\.colorScheme, .light)
     }
 
     private var sleepSubtitle: String {
