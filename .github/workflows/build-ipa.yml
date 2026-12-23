@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build-ipa:
     name: Build OttoTracker IPA
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 35
     steps:
       - name: Checkout
