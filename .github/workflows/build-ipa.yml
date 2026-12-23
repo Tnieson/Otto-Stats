@@ -25,10 +25,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select Xcode 27
+      - name: Verify Xcode and iOS SDK
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.app/Contents/Developer
           xcodebuild -version
+          xcodebuild -showsdks
 
       - name: Install XcodeGen
         run: brew install xcodegen
