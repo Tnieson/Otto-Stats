@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import Charts
+import Combine
 
 struct ContentView: View {
     @Environment(\.modelContext) private var context
@@ -261,10 +262,13 @@ struct ContentView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Daily activity").font(.headline)
-                    Chart(lastSevenDays, id: \.day) { item in
-                        BarMark(x: .value("Day", item.day, unit: .day), y: .value("Entries", item.count))
-                            .foregroundStyle(Color(red: 0.48, green: 0.65, blue: 0.55))
-                            .cornerRadius(5)
+                    Chart {
+                        ForEach(lastSevenDays.indices, id: \.self) { index in
+                            let item = lastSevenDays[index]
+                            BarMark(x: .value("Day", item.day, unit: .day), y: .value("Entries", item.count))
+                                .foregroundStyle(Color(red: 0.48, green: 0.65, blue: 0.55))
+                                .cornerRadius(5)
+                        }
                     }
                     .frame(height: 210)
                     .chartYAxis { AxisMarks(position: .leading) }
