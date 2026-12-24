@@ -404,6 +404,7 @@ struct ContentView: View {
                     Button {
                         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["otto.next-feed"])
                         nextFeedReminderTimestamp = 0
+                        nextFeedReminderIntervalMinutes = 0
                     } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
                     }
