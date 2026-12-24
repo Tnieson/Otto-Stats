@@ -10,6 +10,11 @@ targets:
     platform: iOS
     sources:
       - path: OttoTracker
+    preBuildScripts:
+      - name: Generate OttoTracker App Icon
+        script: |
+          swift "${SRCROOT}/scripts/generate-app-icon.swift" "${SRCROOT}/OttoTracker/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+        basedOnDependencyAnalysis: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tnieson.OttoTracker
@@ -21,4 +26,5 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGNING_ALLOWED: NO
