@@ -720,6 +720,52 @@ struct ContentView: View {
     }
 }
 
+
+struct NextFeedReminderEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var reminderDate: Date
+    let onSave: (Date) -> Void
+
+    init(initialDate: Date, onSave: @escaping (Date) -> Void) {
+        _reminderDate = State(initialValue: max(initialDate, .now))
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Next feeding") {
+                    DatePicker(
+                        "Remind me at",
+                        selection: $reminderDate,
+                        in: Date.now...,
+                        displayedComponents: [.date, .hourAndMinute]
+                    )
+                }
+                Section {
+                    Text("OttoTracker will send a notification at this time and show a live countdown below the Feed heading.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Next feeding reminder")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Set reminder") {
+                        onSave(reminderDate)
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+        }
+    }
+}
+
 struct ActivityRow: View {
     let record: ActivityRecord
     var body: some View {
