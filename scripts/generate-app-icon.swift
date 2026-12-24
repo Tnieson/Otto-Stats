@@ -27,7 +27,7 @@ context.fill(CGRect(x: 0, y: 0, width: size, height: size))
 // Bottle body, angled slightly for a distinctive silhouette.
 context.saveGState()
 context.translateBy(x: 510, y: 490)
-context.rotate(by: -.34)
+context.rotate(by: -0.34)
 context.translateBy(x: -510, y: -490)
 
 let body = CGMutablePath()
