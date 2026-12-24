@@ -733,8 +733,10 @@ struct ActivityLogger: View {
                 }
                 Section("Time") {
                     DatePicker("Started", selection: $startedAt)
-                    Toggle("Add end time", isOn: $includeEnd)
-                    if includeEnd { DatePicker("Ended", selection: $endedAt) }
+                    if kind != "Bottle" && kind != "Solids" {
+                        Toggle("Add end time", isOn: $includeEnd)
+                        if includeEnd { DatePicker("Ended", selection: $endedAt) }
+                    }
                 }
                 Section {
                     Text("You can edit or delete entries from the Activity tab. Timer sessions remain saved if you leave the screen.")
