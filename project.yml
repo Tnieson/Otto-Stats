@@ -13,7 +13,7 @@ targets:
     preBuildScripts:
       - name: Generate OttoTracker App Icon
         script: |
-          swift "${SRCROOT}/scripts/generate-app-icon.swift" "${SRCROOT}/OttoTracker/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          swift -sdk "$(xcrun --sdk macosx --show-sdk-path)" "${SRCROOT}/scripts/generate-app-icon.swift" "${SRCROOT}/OttoTracker/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
         basedOnDependencyAnalysis: false
     settings:
       base:
