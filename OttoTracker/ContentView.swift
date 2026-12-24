@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import Charts
 import Combine
+import UserNotifications
 
 struct ContentView: View {
     @Environment(\.modelContext) private var context
@@ -12,6 +13,9 @@ struct ContentView: View {
     @State private var loggerKind = "Bottle"
     @State private var now = Date.now
     @State private var feedExpanded = true
+    @State private var showingFeedReminder = false
+    @AppStorage("otto_next_feed_reminder_timestamp") private var nextFeedReminderTimestamp: Double = 0
+    @State private var reminderPermissionMessage: String?
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var todayRecords: [ActivityRecord] {
@@ -44,9 +48,22 @@ struct ContentView: View {
         }
         .tint(Color(red: 0.28, green: 0.43, blue: 0.37))
         .sheet(isPresented: $showingLogger) {
-            ActivityLogger(initialKind: loggerKind) { kind, details, start, end in
+            ActivityLogger(initialKind: loggerKind, lastBottleAmount: lastFormulaBottleAmount) { kind, details, start, end in
                 context.insert(ActivityRecord(kind: kind, details: details, startedAt: start, endedAt: end))
             }
+        }
+        .sheet(isPresented: $showingFeedReminder) {
+            NextFeedReminderEditor(initialDate: nextFeedReminderDate ?? Calendar.current.date(byAdding: .hour, value: 3, to: .now) ?? .now) { date in
+                saveNextFeedReminder(date)
+            }
+        }
+        .alert("Notifications unavailable", isPresented: Binding(
+            get: { reminderPermissionMessage != nil },
+            set: { if !$0 { reminderPermissionMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { reminderPermissionMessage = nil }
+        } message: {
+            Text(reminderPermissionMessage ?? "")
         }
         .onReceive(clock) { now = $0 }
         .task {
@@ -250,8 +267,22 @@ struct ContentView: View {
                             .font(.largeTitle.weight(.semibold))
                     }
                     Spacer()
+                    Button { showingFeedReminder = true } label: {
+                        VStack(spacing: 3) {
+                            Image(systemName: "bell.badge")
+                                .font(.system(size: 19, weight: .medium))
+                            Text("Reminder")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .foregroundStyle(Color(red: 0.28, green: 0.43, blue: 0.37))
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 8)
+                        .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 13))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Set next feeding reminder")
                     Image(systemName: "person.crop.circle.fill")
-                        .font(.system(size: 42))
+                        .font(.system(size: 36))
                         .foregroundStyle(Color(red: 0.55, green: 0.67, blue: 0.59))
                 }
                 if activeSleep != nil || activePumping != nil {
@@ -347,6 +378,36 @@ struct ContentView: View {
             .padding(.vertical, 13)
             .background(Color(red: 0.97, green: 0.90, blue: 0.70))
 
+            if let reminderDate = nextFeedReminderDate {
+                HStack(spacing: 10) {
+                    Image(systemName: "bell.fill")
+                        .foregroundStyle(Color(red: 0.28, green: 0.48, blue: 0.37))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Next feeding · \(reminderDate.formatted(date: .omitted, time: .shortened))")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color(red: 0.30, green: 0.29, blue: 0.25))
+                        Text(nextFeedCountdown(until: reminderDate))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Edit") { showingFeedReminder = true }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color(red: 0.28, green: 0.48, blue: 0.37))
+                    Button {
+                        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["otto.next-feed"])
+                        nextFeedReminderTimestamp = 0
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear next feeding reminder")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 11)
+                .background(Color(red: 0.99, green: 0.97, blue: 0.91))
+            }
+
             VStack(alignment: .leading, spacing: 13) {
                 HStack(alignment: .center, spacing: 12) {
                     Image(systemName: "waterbottle")
@@ -437,8 +498,56 @@ struct ContentView: View {
         .shadow(color: .black.opacity(0.035), radius: 7, y: 2)
     }
 
+    private var nextFeedReminderDate: Date? {
+        nextFeedReminderTimestamp > 0 ? Date(timeIntervalSince1970: nextFeedReminderTimestamp) : nil
+    }
+
+    private func nextFeedCountdown(until date: Date) -> String {
+        let seconds = Int(date.timeIntervalSince(now))
+        guard seconds > 0 else { return "Reminder time has arrived" }
+        let hours = seconds / 3600
+        let minutes = (seconds % 3600) / 60
+        if hours > 0 { return "In \(hours) hr \(minutes) min" }
+        return "In \(max(1, minutes)) min"
+    }
+
+    private func saveNextFeedReminder(_ date: Date) {
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            DispatchQueue.main.async {
+                guard granted else {
+                    reminderPermissionMessage = "Allow notifications for OttoTracker in iPhone Settings to receive feeding reminders."
+                    return
+                }
+                center.removePendingNotificationRequests(withIdentifiers: ["otto.next-feed"])
+                let content = UNMutableNotificationContent()
+                content.title = "Feeding time"
+                content.body = "It's time for your baby's next feeding."
+                content.sound = .default
+                let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                let request = UNNotificationRequest(identifier: "otto.next-feed", content: content, trigger: trigger)
+                center.add(request) { error in
+                    DispatchQueue.main.async {
+                        if let error {
+                            reminderPermissionMessage = "The feeding reminder couldn't be scheduled: \(error.localizedDescription)"
+                        } else {
+                            nextFeedReminderTimestamp = date.timeIntervalSince1970
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private var lastFeed: ActivityRecord? {
         records.first { $0.kind == "Bottle" || $0.kind == "Solids" }
+    }
+
+    private var lastFormulaBottleAmount: String? {
+        guard let bottle = records.first(where: { $0.kind == "Bottle" && $0.details.hasPrefix("Formula") }) else { return nil }
+        return bottle.details.components(separatedBy: " · ")
+            .first(where: { $0.hasSuffix(" oz") || $0.hasSuffix(" mL") })
     }
 
     private func naraActivityCard(title: String, subtitle: String, detail: String, symbol: String, header: Color, actionKind: String) -> some View {
@@ -617,6 +726,52 @@ struct ContentView: View {
     }
 }
 
+
+struct NextFeedReminderEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var reminderDate: Date
+    let onSave: (Date) -> Void
+
+    init(initialDate: Date, onSave: @escaping (Date) -> Void) {
+        _reminderDate = State(initialValue: max(initialDate, .now))
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Next feeding") {
+                    DatePicker(
+                        "Remind me at",
+                        selection: $reminderDate,
+                        in: Date.now...,
+                        displayedComponents: [.date, .hourAndMinute]
+                    )
+                }
+                Section {
+                    Text("OttoTracker will send a notification at this time and show a live countdown below the Feed heading.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Next feeding reminder")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Set reminder") {
+                        onSave(reminderDate)
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+        }
+    }
+}
+
 struct ActivityRow: View {
     let record: ActivityRecord
     var body: some View {
@@ -664,6 +819,7 @@ struct ActivityLogger: View {
     @State private var formulaName = ""
     @State private var amount = ""
     @State private var amountUnit = "oz"
+    private let lastBottleAmount: String?
     private let formulaSuggestions = [
         "Similac", "Enfamil", "Kendamil", "Bobbie", "ByHeart",
         "Gerber Good Start", "Earth's Best", "Parent's Choice", "Kirkland"
@@ -672,8 +828,9 @@ struct ActivityLogger: View {
 
     private let kinds = ["Bottle", "Pumping", "Solids", "Diaper", "Sleep", "Growth", "Health", "Milestone", "Routine", "Note"]
 
-    init(initialKind: String, onSave: @escaping (String, String, Date, Date?) -> Void) {
+    init(initialKind: String, lastBottleAmount: String? = nil, onSave: @escaping (String, String, Date, Date?) -> Void) {
         _kind = State(initialValue: initialKind)
+        self.lastBottleAmount = lastBottleAmount
         self.onSave = onSave
     }
 
@@ -720,6 +877,19 @@ struct ActivityLogger: View {
                             .pickerStyle(.segmented)
                             .frame(maxWidth: 130)
                         }
+                        if let lastBottleAmount {
+                            Button {
+                                let parts = lastBottleAmount.split(separator: " ")
+                                if parts.count == 2 {
+                                    amount = String(parts[0])
+                                    amountUnit = String(parts[1])
+                                }
+                            } label: {
+                                Label("Use last amount · \\(lastBottleAmount)", systemImage: "arrow.uturn.backward")
+                                    .font(.subheadline.weight(.medium))
+                            }
+                            .buttonStyle(.bordered)
+                        }
                     } else if kind == "Diaper" {
                         Picker("Diaper", selection: $details) {
                             Text("Wet").tag("Wet")
@@ -733,8 +903,10 @@ struct ActivityLogger: View {
                 }
                 Section("Time") {
                     DatePicker("Started", selection: $startedAt)
-                    Toggle("Add end time", isOn: $includeEnd)
-                    if includeEnd { DatePicker("Ended", selection: $endedAt) }
+                    if kind != "Bottle" && kind != "Solids" {
+                        Toggle("Add end time", isOn: $includeEnd)
+                        if includeEnd { DatePicker("Ended", selection: $endedAt) }
+                    }
                 }
                 Section {
                     Text("You can edit or delete entries from the Activity tab. Timer sessions remain saved if you leave the screen.")
