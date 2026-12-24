@@ -833,7 +833,7 @@ struct ActivityRow: View {
                 if let end = record.endedAt {
                     Text(durationText(from: record.startedAt, to: end))
                         .font(.caption2).foregroundStyle(.secondary)
-                } else {
+                } else if record.kind != "Bottle" && record.kind != "Solids" {
                     Text("In progress").font(.caption2).foregroundStyle(.orange)
                 }
             }
