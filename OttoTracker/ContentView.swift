@@ -703,6 +703,11 @@ struct ContentView: View {
                 } label: {
                     Label("Reminders", systemImage: "bell.badge")
                 }
+                NavigationLink {
+                    OwletMonitorView()
+                } label: {
+                    Label("Baby monitor", systemImage: "heart.text.square")
+                }
             }
             Section("More tracking") {
                 moreRow("Growth", symbol: "ruler", kind: "Growth")
