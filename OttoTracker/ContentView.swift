@@ -858,6 +858,8 @@ struct ActivityLogger: View {
     @State private var formulaName = ""
     @State private var amount = ""
     @State private var amountUnit = "oz"
+    @FocusState private var focusedField: Field?
+    private enum Field: Hashable { case amount }
     private let lastBottleAmount: String?
     private let formulaSuggestions = [
         "Similac", "Enfamil", "Kendamil", "Bobbie", "ByHeart",
@@ -909,6 +911,7 @@ struct ActivityLogger: View {
                         HStack {
                             TextField("Amount", text: $amount)
                                 .keyboardType(.decimalPad)
+                                .focused($focusedField, equals: .amount)
                             Picker("Unit", selection: $amountUnit) {
                                 Text("oz").tag("oz")
                                 Text("mL").tag("mL")
@@ -952,9 +955,21 @@ struct ActivityLogger: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
+            .background {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { focusedField = nil }
+            }
             .navigationTitle("Log activity")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Enter") { focusedField = nil }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.blue)
+                }
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
