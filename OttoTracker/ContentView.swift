@@ -134,9 +134,6 @@ struct ContentView: View {
             if let sleep = activeSleep {
                 timerLine("Sleep", started: sleep.startedAt) { stopTimer(sleep) }
             }
-            if let feed = activeBreastfeeding {
-                timerLine("Breastfeeding · \(feed.details)", started: feed.startedAt) { stopTimer(feed) }
-            }
             if let pump = activePumping {
                 timerLine("Pumping", started: pump.startedAt) { stopTimer(pump) }
             }
