@@ -390,10 +390,12 @@ struct ContentView: View {
                     Image(systemName: "bell.fill")
                         .foregroundStyle(Color(red: 0.28, green: 0.48, blue: 0.37))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Next feeding · \(reminderDate.formatted(date: .omitted, time: .shortened))")
+                        Text(nextFeedCountdown(until: reminderDate) == "Reminder time has arrived"
+                            ? "Time to feed"
+                            : "Next feed in \(nextFeedCountdown(until: reminderDate))")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color(red: 0.30, green: 0.29, blue: 0.25))
-                        Text(nextFeedCountdown(until: reminderDate))
+                        Text("Expected at \(reminderDate.formatted(date: .omitted, time: .shortened))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
