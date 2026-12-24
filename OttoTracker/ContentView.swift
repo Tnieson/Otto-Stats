@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var selectedTab = 0
     @State private var showingLogger = false
     @State private var loggerKind = "Bottle"
+    @State private var loggerPresetAmount: String?
     @State private var now = Date.now
     @State private var feedExpanded = true
     @State private var showingFeedReminder = false
@@ -49,7 +50,7 @@ struct ContentView: View {
         }
         .tint(Color(red: 0.25, green: 0.55, blue: 0.73))
         .sheet(isPresented: $showingLogger) {
-            ActivityLogger(initialKind: loggerKind, lastBottleAmount: lastFormulaBottleAmount) { kind, details, start, end in
+            ActivityLogger(initialKind: loggerKind, lastBottleAmount: lastFormulaBottleAmount, initialAmount: loggerPresetAmount) { kind, details, start, end in
                 context.insert(ActivityRecord(kind: kind, details: details, startedAt: start, endedAt: end))
                 if (kind == "Bottle" || kind == "Solids"), nextFeedReminderIntervalMinutes > 0 {
                     scheduleFeedReminder(from: start, afterMinutes: nextFeedReminderIntervalMinutes)
@@ -440,7 +441,7 @@ struct ContentView: View {
 
                 HStack(spacing: 10) {
                     ForEach(["2 oz", "3 oz", "4 oz"], id: \.self) { amount in
-                        Button { openLogger("Bottle") } label: {
+                        Button { openBottleWithAmount(amount) } label: {
                             Text(amount)
                                 .font(.headline)
                                 .foregroundStyle(Color(red: 0.16, green: 0.21, blue: 0.25))
@@ -869,7 +870,13 @@ struct ContentView: View {
     }
 
     private func openLogger(_ kind: String) {
+        loggerPresetAmount = nil
         loggerKind = kind
+        showingLogger = true
+    }
+    private func openBottleWithAmount(_ amount: String) {
+        loggerPresetAmount = amount.replacingOccurrences(of: " oz", with: "")
+        loggerKind = "Bottle"
         showingLogger = true
     }
     private func startTimer(_ kind: String, details: String = "") {
@@ -1036,8 +1043,9 @@ struct ActivityLogger: View {
 
     private let kinds = ["Bottle", "Pumping", "Solids", "Diaper", "Sleep", "Growth", "Health", "Milestone", "Routine", "Note"]
 
-    init(initialKind: String, lastBottleAmount: String? = nil, onSave: @escaping (String, String, Date, Date?) -> Void) {
+    init(initialKind: String, lastBottleAmount: String? = nil, initialAmount: String? = nil, onSave: @escaping (String, String, Date, Date?) -> Void) {
         _kind = State(initialValue: initialKind)
+        _amount = State(initialValue: initialAmount ?? "")
         self.lastBottleAmount = lastBottleAmount
         self.onSave = onSave
     }
