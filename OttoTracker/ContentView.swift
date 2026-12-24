@@ -43,9 +43,12 @@ struct ContentView: View {
             NavigationStack { trendsView }
                 .tabItem { Label("Trends", systemImage: "chart.bar.xaxis") }
                 .tag(2)
-            NavigationStack { moreView }
-                .tabItem { Label("More", systemImage: "square.grid.2x2") }
+            NavigationStack { guidesView }
+                .tabItem { Label("Guides", systemImage: "book.closed") }
                 .tag(3)
+            NavigationStack { accountView }
+                .tabItem { Label("Account", systemImage: "person.crop.circle") }
+                .tag(4)
         }
         .tint(Color(red: 0.28, green: 0.43, blue: 0.37))
         .sheet(isPresented: $showingLogger) {
@@ -328,6 +331,30 @@ struct ContentView: View {
                     header: Color(red: 0.98, green: 0.91, blue: 0.75),
                     actionKind: "Solids"
                 )
+                naraActivityCard(
+                    title: "Routine",
+                    subtitle: lastSubtitle(for: "Routine", empty: "Track tummy time, bath, and play"),
+                    detail: "\(todayRecords.filter { $0.kind == "Routine" }.count) activities today",
+                    symbol: "sparkles",
+                    header: Color(red: 0.86, green: 0.77, blue: 0.96),
+                    actionKind: "Routine"
+                )
+                naraActivityCard(
+                    title: "Growth",
+                    subtitle: lastSubtitle(for: "Growth", empty: "Track weight, height, and head size"),
+                    detail: "Growth measurements and milestones",
+                    symbol: "chart.bar.fill",
+                    header: Color(red: 0.77, green: 0.88, blue: 0.77),
+                    actionKind: "Growth"
+                )
+                naraActivityCard(
+                    title: "Health",
+                    subtitle: lastSubtitle(for: "Health", empty: "Track medical notes and vaccines"),
+                    detail: "Medication, appointments, and health notes",
+                    symbol: "cross.case.fill",
+                    header: Color(red: 0.78, green: 0.82, blue: 0.96),
+                    actionKind: "Health"
+                )
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text("Today's activity").font(.title3.weight(.semibold))
@@ -349,8 +376,8 @@ struct ContentView: View {
             .padding(.top, 12)
             .padding(.bottom, 28)
         }
-        .background(Color(red: 0.98, green: 0.97, blue: 0.94))
-        .environment(\.colorScheme, .light)
+        .background(Color(red: 0.10, green: 0.11, blue: 0.16))
+        .environment(\.colorScheme, .dark)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -501,7 +528,7 @@ struct ContentView: View {
                 .buttonStyle(.plain)
             }
             .padding(16)
-            .background(Color.white)
+            .background(Color(red: 0.16, green: 0.18, blue: 0.24))
         }
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.black.opacity(0.045), lineWidth: 1))
@@ -599,7 +626,7 @@ struct ContentView: View {
             }
             .padding(15)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white)
+            .background(Color(red: 0.16, green: 0.18, blue: 0.24))
         }
         .clipShape(RoundedRectangle(cornerRadius: 17))
         .overlay(RoundedRectangle(cornerRadius: 17).stroke(Color.black.opacity(0.045), lineWidth: 1))
@@ -617,6 +644,9 @@ struct ContentView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color(red: 0.10, green: 0.11, blue: 0.16))
+        .environment(\.colorScheme, .dark)
         .navigationTitle("History")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -628,40 +658,95 @@ struct ContentView: View {
     private var trendsView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Your baby's patterns").font(.title2.bold())
-                Text("A simple view of activity over the last 7 days.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                Text("Totals").font(.title2.bold())
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    trendSummaryTile(
+                        title: "Bottle feeds",
+                        value: todayRecords.filter { $0.kind == "Bottle" }.count,
+                        detail: "today",
+                        symbol: "waterbottle.fill",
+                        tint: Color(red: 0.36, green: 0.31, blue: 0.20)
+                    )
+                    trendSummaryTile(
+                        title: "Diapers",
+                        value: todayRecords.filter { $0.kind == "Diaper" }.count,
+                        detail: "today",
+                        symbol: "drop.fill",
+                        tint: Color(red: 0.25, green: 0.39, blue: 0.33)
+                    )
+                    trendSummaryTile(
+                        title: "Sleep sessions",
+                        value: todayRecords.filter { $0.kind == "Sleep" && $0.endedAt != nil }.count,
+                        detail: "today",
+                        symbol: "moon.zzz.fill",
+                        tint: Color(red: 0.32, green: 0.37, blue: 0.52)
+                    )
+                    trendSummaryTile(
+                        title: "Pump sessions",
+                        value: todayRecords.filter { $0.kind == "Pumping" && $0.endedAt != nil }.count,
+                        detail: "today",
+                        symbol: "heart.fill",
+                        tint: Color(red: 0.47, green: 0.31, blue: 0.39)
+                    )
+                }
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Daily activity").font(.headline)
+                    HStack {
+                        Text("Trends").font(.headline)
+                        Spacer()
+                        Text("Last 7 days")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
                     Chart {
                         ForEach(lastSevenDays.indices, id: \.self) { index in
                             let item = lastSevenDays[index]
                             BarMark(x: .value("Day", item.day, unit: .day), y: .value("Entries", item.count))
-                                .foregroundStyle(Color(red: 0.48, green: 0.65, blue: 0.55))
+                                .foregroundStyle(Color(red: 0.48, green: 0.65, blue: 0.75))
                                 .cornerRadius(5)
                         }
                     }
-                    .frame(height: 210)
+                    .frame(height: 190)
                     .chartYAxis { AxisMarks(position: .leading) }
                 }
-                .padding()
-                .background(.background, in: RoundedRectangle(cornerRadius: 18))
+                .padding(14)
+                .background(Color(red: 0.16, green: 0.18, blue: 0.24), in: RoundedRectangle(cornerRadius: 16))
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("This week").font(.headline)
-                    trendRow("Feeding", count: recordsInLastSevenDays.filter { ["Breastfeeding", "Bottle", "Solids"].contains($0.kind) }.count, icon: "waterbottle")
+                    Text("Activity breakdown").font(.headline)
+                    trendRow("Bottle feeding", count: recordsInLastSevenDays.filter { $0.kind == "Bottle" }.count, icon: "waterbottle")
+                    trendRow("Solids", count: recordsInLastSevenDays.filter { $0.kind == "Solids" }.count, icon: "carrot")
                     trendRow("Diapers", count: recordsInLastSevenDays.filter { $0.kind == "Diaper" }.count, icon: "drop")
                     trendRow("Sleep sessions", count: recordsInLastSevenDays.filter { $0.kind == "Sleep" && $0.endedAt != nil }.count, icon: "moon.zzz")
                     trendRow("Pumping", count: recordsInLastSevenDays.filter { $0.kind == "Pumping" && $0.endedAt != nil }.count, icon: "heart")
                 }
-                .padding()
-                .background(.background, in: RoundedRectangle(cornerRadius: 18))
-                Text("Trends are summaries of the entries you record, not medical assessments.")
+                .padding(14)
+                .background(Color(red: 0.16, green: 0.18, blue: 0.24), in: RoundedRectangle(cornerRadius: 16))
+                Text("Trends summarize the entries you record. They are not medical assessments.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(16)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(Color(red: 0.10, green: 0.11, blue: 0.16))
+        .environment(\.colorScheme, .dark)
         .navigationTitle("Trends")
+    }
+
+    private func trendSummaryTile(title: String, value: Int, detail: String, symbol: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(tint)
+            Text("\(value)")
+                .font(.system(size: 29, weight: .bold, design: .rounded))
+                .monospacedDigit()
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+            Text(detail)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 122, alignment: .leading)
+        .padding(13)
+        .background(Color(red: 0.16, green: 0.18, blue: 0.24), in: RoundedRectangle(cornerRadius: 15))
     }
 
     private var lastSevenDays: [(day: Date, count: Int)] {
@@ -686,7 +771,102 @@ struct ContentView: View {
         .font(.subheadline)
     }
 
-    private var moreView: some View {
+    private var guidesView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Guides")
+                        .font(.largeTitle.weight(.bold))
+                    Text("Helpful reads for the little moments.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                guideLink(
+                    title: "Newborn sleep basics",
+                    subtitle: "Understanding naps, wake windows, and bedtime routines.",
+                    symbol: "moon.zzz.fill",
+                    tint: Color(red: 0.28, green: 0.34, blue: 0.48),
+                    sections: [
+                        ("Start with cues", "Watch for your baby's individual sleepy cues, such as looking away, yawning, or becoming less engaged."),
+                        ("Keep routines simple", "A short, repeatable wind-down routine can help signal that it is time to rest."),
+                        ("Safe sleep comes first", "Use a firm, flat sleep surface and follow current safe-sleep guidance from your pediatric care team.")
+                    ]
+                )
+                guideLink(
+                    title: "Bottle-feeding basics",
+                    subtitle: "A practical guide to preparing and tracking feeds.",
+                    symbol: "waterbottle.fill",
+                    tint: Color(red: 0.48, green: 0.39, blue: 0.22),
+                    sections: [
+                        ("Follow preparation directions", "Prepare formula exactly as directed on its packaging and use safe handling practices."),
+                        ("Follow baby's cues", "Pause when your baby shows signs of needing a break and avoid pressuring them to finish a bottle."),
+                        ("Track what matters", "Recording the time, amount, and type of milk can help you discuss feeding patterns with your care team.")
+                    ]
+                )
+                guideLink(
+                    title: "Diaper changes",
+                    subtitle: "What to record and how to spot changes in routine.",
+                    symbol: "drop.fill",
+                    tint: Color(red: 0.28, green: 0.42, blue: 0.34),
+                    sections: [
+                        ("Keep a simple log", "Recording wet and dirty diapers can help you notice patterns over time."),
+                        ("Notice changes", "If you are concerned about output, color, or consistency, contact your pediatric care team.")
+                    ]
+                )
+                guideLink(
+                    title: "Everyday development",
+                    subtitle: "Small ways to support play, connection, and milestones.",
+                    symbol: "sparkles",
+                    tint: Color(red: 0.42, green: 0.34, blue: 0.47),
+                    sections: [
+                        ("Talk and connect", "Talking, singing, reading, and responding to your baby's sounds support connection and learning."),
+                        ("Follow their lead", "Offer age-appropriate, supervised play and let your baby set the pace."),
+                        ("Milestones vary", "Babies develop at different rates. Bring questions or concerns to your pediatric care team.")
+                    ]
+                )
+                Text("Guides are general educational information, not medical advice. Follow guidance from your baby's healthcare professional.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+            }
+            .padding(16)
+        }
+        .background(Color(red: 0.10, green: 0.11, blue: 0.16))
+        .navigationTitle("Guides")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func guideLink(title: String, subtitle: String, symbol: String, tint: Color, sections: [(String, String)]) -> some View {
+        NavigationLink {
+            GuideArticleView(title: title, sections: sections)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 76, height: 76)
+                    .background(tint, in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(12)
+            .background(Color(red: 0.16, green: 0.18, blue: 0.24), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var accountView: some View {
         List {
             Section("Baby") {
                 if let baby = babies.first {
@@ -716,6 +896,30 @@ struct ContentView: View {
                 moreRow("Routine", symbol: "sparkles", kind: "Routine")
                 moreRow("Notes", symbol: "note.text", kind: "Note")
             }
+            Section("Settings") {
+                NavigationLink {
+                    Text("Notification preferences are managed in iPhone Settings and in the Reminders screen.")
+                        .padding()
+                        .navigationTitle("Settings")
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                }
+                NavigationLink {
+                    Text("OttoTracker is currently designed for one caregiver on this iPhone. Shared caregiver access is planned for a future update.")
+                        .padding()
+                        .navigationTitle("Family")
+                } label: {
+                    Label("Family & sharing", systemImage: "person.2")
+                }
+            }
+            Section("Help & social") {
+                Link(destination: URL(string: "https://github.com/Tnieson/Otto-Stats")!) {
+                    Label("Help & support", systemImage: "questionmark.circle")
+                }
+                Link(destination: URL(string: "https://github.com/Tnieson/Otto-Stats")!) {
+                    Label("OttoTracker on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+            }
             Section("OttoTracker") {
                 LabeledContent("Data", value: "Stored on this iPhone")
                 LabeledContent("Version", value: "0.2.0")
@@ -723,7 +927,10 @@ struct ContentView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("More")
+        .scrollContentBackground(.hidden)
+        .background(Color(red: 0.10, green: 0.11, blue: 0.16))
+        .environment(\.colorScheme, .dark)
+        .navigationTitle("Account")
     }
     private func moreRow(_ title: String, symbol: String, kind: String) -> some View {
         Button { openLogger(kind) } label: {
@@ -748,6 +955,33 @@ struct ContentView: View {
     }
 }
 
+
+struct GuideArticleView: View {
+    let title: String
+    let sections: [(String, String)]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text(section.0)
+                            .font(.title3.weight(.semibold))
+                        Text(section.1)
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                }
+            }
+            .padding(16)
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
 
 struct NextFeedReminderEditor: View {
     @Environment(\.dismiss) private var dismiss
