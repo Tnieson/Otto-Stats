@@ -512,14 +512,13 @@ struct ContentView: View {
     }
 
     private func saveNextFeedReminder(_ date: Date) {
-        let center = UNUserNotificationCenter.current()
-        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             DispatchQueue.main.async {
                 guard granted else {
                     reminderPermissionMessage = "Allow notifications for OttoTracker in iPhone Settings to receive feeding reminders."
                     return
                 }
-                center.removePendingNotificationRequests(withIdentifiers: ["otto.next-feed"])
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["otto.next-feed"])
                 let content = UNMutableNotificationContent()
                 content.title = "Feeding time"
                 content.body = "It's time for your baby's next feeding."
@@ -527,7 +526,7 @@ struct ContentView: View {
                 let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
                 let request = UNNotificationRequest(identifier: "otto.next-feed", content: content, trigger: trigger)
-                center.add(request) { error in
+                UNUserNotificationCenter.current().add(request) { error in
                     DispatchQueue.main.async {
                         if let error {
                             reminderPermissionMessage = "The feeding reminder couldn't be scheduled: \(error.localizedDescription)"
