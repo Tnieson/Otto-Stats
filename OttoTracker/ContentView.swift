@@ -43,9 +43,12 @@ struct ContentView: View {
             NavigationStack { trendsView }
                 .tabItem { Label("Trends", systemImage: "chart.bar.xaxis") }
                 .tag(2)
-            NavigationStack { moreView }
-                .tabItem { Label("More", systemImage: "square.grid.2x2") }
+            NavigationStack { guidesView }
+                .tabItem { Label("Guides", systemImage: "book.closed") }
                 .tag(3)
+            NavigationStack { accountView }
+                .tabItem { Label("Account", systemImage: "person.crop.circle") }
+                .tag(4)
         }
         .tint(Color(red: 0.28, green: 0.43, blue: 0.37))
         .sheet(isPresented: $showingLogger) {
@@ -349,8 +352,8 @@ struct ContentView: View {
             .padding(.top, 12)
             .padding(.bottom, 28)
         }
-        .background(Color(red: 0.98, green: 0.97, blue: 0.94))
-        .environment(\.colorScheme, .light)
+        .background(Color(red: 0.10, green: 0.11, blue: 0.16))
+        .environment(\.colorScheme, .dark)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -501,7 +504,7 @@ struct ContentView: View {
                 .buttonStyle(.plain)
             }
             .padding(16)
-            .background(Color.white)
+            .background(Color(red: 0.16, green: 0.18, blue: 0.24))
         }
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.black.opacity(0.045), lineWidth: 1))
@@ -599,7 +602,7 @@ struct ContentView: View {
             }
             .padding(15)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white)
+            .background(Color(red: 0.16, green: 0.18, blue: 0.24))
         }
         .clipShape(RoundedRectangle(cornerRadius: 17))
         .overlay(RoundedRectangle(cornerRadius: 17).stroke(Color.black.opacity(0.045), lineWidth: 1))
@@ -686,7 +689,102 @@ struct ContentView: View {
         .font(.subheadline)
     }
 
-    private var moreView: some View {
+    private var guidesView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Guides")
+                        .font(.largeTitle.weight(.bold))
+                    Text("Helpful reads for the little moments.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                guideLink(
+                    title: "Newborn sleep basics",
+                    subtitle: "Understanding naps, wake windows, and bedtime routines.",
+                    symbol: "moon.zzz.fill",
+                    tint: Color(red: 0.28, green: 0.34, blue: 0.48),
+                    sections: [
+                        ("Start with cues", "Watch for your baby's individual sleepy cues, such as looking away, yawning, or becoming less engaged."),
+                        ("Keep routines simple", "A short, repeatable wind-down routine can help signal that it is time to rest."),
+                        ("Safe sleep comes first", "Use a firm, flat sleep surface and follow current safe-sleep guidance from your pediatric care team.")
+                    ]
+                )
+                guideLink(
+                    title: "Bottle-feeding basics",
+                    subtitle: "A practical guide to preparing and tracking feeds.",
+                    symbol: "waterbottle.fill",
+                    tint: Color(red: 0.48, green: 0.39, blue: 0.22),
+                    sections: [
+                        ("Follow preparation directions", "Prepare formula exactly as directed on its packaging and use safe handling practices."),
+                        ("Follow baby's cues", "Pause when your baby shows signs of needing a break and avoid pressuring them to finish a bottle."),
+                        ("Track what matters", "Recording the time, amount, and type of milk can help you discuss feeding patterns with your care team.")
+                    ]
+                )
+                guideLink(
+                    title: "Diaper changes",
+                    subtitle: "What to record and how to spot changes in routine.",
+                    symbol: "drop.fill",
+                    tint: Color(red: 0.28, green: 0.42, blue: 0.34),
+                    sections: [
+                        ("Keep a simple log", "Recording wet and dirty diapers can help you notice patterns over time."),
+                        ("Notice changes", "If you are concerned about output, color, or consistency, contact your pediatric care team.")
+                    ]
+                )
+                guideLink(
+                    title: "Everyday development",
+                    subtitle: "Small ways to support play, connection, and milestones.",
+                    symbol: "sparkles",
+                    tint: Color(red: 0.42, green: 0.34, blue: 0.47),
+                    sections: [
+                        ("Talk and connect", "Talking, singing, reading, and responding to your baby's sounds support connection and learning."),
+                        ("Follow their lead", "Offer age-appropriate, supervised play and let your baby set the pace."),
+                        ("Milestones vary", "Babies develop at different rates. Bring questions or concerns to your pediatric care team.")
+                    ]
+                )
+                Text("Guides are general educational information, not medical advice. Follow guidance from your baby's healthcare professional.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+            }
+            .padding(16)
+        }
+        .background(Color(red: 0.10, green: 0.11, blue: 0.16))
+        .navigationTitle("Guides")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func guideLink(title: String, subtitle: String, symbol: String, tint: Color, sections: [(String, String)]) -> some View {
+        NavigationLink {
+            GuideArticleView(title: title, sections: sections)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 76, height: 76)
+                    .background(tint, in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(12)
+            .background(Color(red: 0.16, green: 0.18, blue: 0.24), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var accountView: some View {
         List {
             Section("Baby") {
                 if let baby = babies.first {
@@ -716,6 +814,30 @@ struct ContentView: View {
                 moreRow("Routine", symbol: "sparkles", kind: "Routine")
                 moreRow("Notes", symbol: "note.text", kind: "Note")
             }
+            Section("Settings") {
+                NavigationLink {
+                    Text("Notification preferences are managed in iPhone Settings and in the Reminders screen.")
+                        .padding()
+                        .navigationTitle("Settings")
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                }
+                NavigationLink {
+                    Text("OttoTracker is currently designed for one caregiver on this iPhone. Shared caregiver access is planned for a future update.")
+                        .padding()
+                        .navigationTitle("Family")
+                } label: {
+                    Label("Family & sharing", systemImage: "person.2")
+                }
+            }
+            Section("Help & social") {
+                Link(destination: URL(string: "https://github.com/Tnieson/Otto-Stats")!) {
+                    Label("Help & support", systemImage: "questionmark.circle")
+                }
+                Link(destination: URL(string: "https://github.com/Tnieson/Otto-Stats")!) {
+                    Label("OttoTracker on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+            }
             Section("OttoTracker") {
                 LabeledContent("Data", value: "Stored on this iPhone")
                 LabeledContent("Version", value: "0.2.0")
@@ -723,7 +845,7 @@ struct ContentView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("More")
+        .navigationTitle("Account")
     }
     private func moreRow(_ title: String, symbol: String, kind: String) -> some View {
         Button { openLogger(kind) } label: {
@@ -748,6 +870,33 @@ struct ContentView: View {
     }
 }
 
+
+struct GuideArticleView: View {
+    let title: String
+    let sections: [(String, String)]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text(section.0)
+                            .font(.title3.weight(.semibold))
+                        Text(section.1)
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                }
+            }
+            .padding(16)
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
 
 struct NextFeedReminderEditor: View {
     @Environment(\.dismiss) private var dismiss
