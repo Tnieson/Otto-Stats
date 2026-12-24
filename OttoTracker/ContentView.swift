@@ -48,7 +48,7 @@ struct ContentView: View {
         }
         .tint(Color(red: 0.28, green: 0.43, blue: 0.37))
         .sheet(isPresented: $showingLogger) {
-            ActivityLogger(initialKind: loggerKind) { kind, details, start, end in
+            ActivityLogger(initialKind: loggerKind, lastBottleAmount: lastFormulaBottleAmount) { kind, details, start, end in
                 context.insert(ActivityRecord(kind: kind, details: details, startedAt: start, endedAt: end))
             }
         }
@@ -544,6 +544,12 @@ struct ContentView: View {
         records.first { $0.kind == "Bottle" || $0.kind == "Solids" }
     }
 
+    private var lastFormulaBottleAmount: String? {
+        guard let bottle = records.first(where: { $0.kind == "Bottle" && $0.details.hasPrefix("Formula") }) else { return nil }
+        return bottle.details.components(separatedBy: " · ")
+            .first(where: { $0.hasSuffix(" oz") || $0.hasSuffix(" mL") })
+    }
+
     private func naraActivityCard(title: String, subtitle: String, detail: String, symbol: String, header: Color, actionKind: String) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
@@ -813,6 +819,7 @@ struct ActivityLogger: View {
     @State private var formulaName = ""
     @State private var amount = ""
     @State private var amountUnit = "oz"
+    private let lastBottleAmount: String?
     private let formulaSuggestions = [
         "Similac", "Enfamil", "Kendamil", "Bobbie", "ByHeart",
         "Gerber Good Start", "Earth's Best", "Parent's Choice", "Kirkland"
@@ -821,8 +828,9 @@ struct ActivityLogger: View {
 
     private let kinds = ["Bottle", "Pumping", "Solids", "Diaper", "Sleep", "Growth", "Health", "Milestone", "Routine", "Note"]
 
-    init(initialKind: String, onSave: @escaping (String, String, Date, Date?) -> Void) {
+    init(initialKind: String, lastBottleAmount: String? = nil, onSave: @escaping (String, String, Date, Date?) -> Void) {
         _kind = State(initialValue: initialKind)
+        self.lastBottleAmount = lastBottleAmount
         self.onSave = onSave
     }
 
@@ -868,6 +876,19 @@ struct ActivityLogger: View {
                             }
                             .pickerStyle(.segmented)
                             .frame(maxWidth: 130)
+                        }
+                        if let lastBottleAmount {
+                            Button {
+                                let parts = lastBottleAmount.split(separator: " ")
+                                if parts.count == 2 {
+                                    amount = String(parts[0])
+                                    amountUnit = String(parts[1])
+                                }
+                            } label: {
+                                Label("Use last amount · \\(lastBottleAmount)", systemImage: "arrow.uturn.backward")
+                                    .font(.subheadline.weight(.medium))
+                            }
+                            .buttonStyle(.bordered)
                         }
                     } else if kind == "Diaper" {
                         Picker("Diaper", selection: $details) {
