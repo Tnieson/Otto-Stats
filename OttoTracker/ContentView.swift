@@ -530,7 +530,7 @@ struct ContentView: View {
                 center.add(request) { error in
                     DispatchQueue.main.async {
                         if let error {
-                            reminderPermissionMessage = "The feeding reminder couldn't be scheduled: \\(error.localizedDescription)"
+                            reminderPermissionMessage = "The feeding reminder couldn't be scheduled: \(error.localizedDescription)"
                         } else {
                             nextFeedReminderTimestamp = date.timeIntervalSince1970
                         }
