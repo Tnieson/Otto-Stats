@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var feedExpanded = true
     @State private var showingFeedReminder = false
     @AppStorage("otto_next_feed_reminder_timestamp") private var nextFeedReminderTimestamp: Double = 0
+    @AppStorage("otto_next_feed_reminder_interval_minutes") private var nextFeedReminderIntervalMinutes: Int = 0
     @State private var reminderPermissionMessage: String?
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -50,11 +51,17 @@ struct ContentView: View {
         .sheet(isPresented: $showingLogger) {
             ActivityLogger(initialKind: loggerKind, lastBottleAmount: lastFormulaBottleAmount) { kind, details, start, end in
                 context.insert(ActivityRecord(kind: kind, details: details, startedAt: start, endedAt: end))
+                if (kind == "Bottle" || kind == "Solids"), nextFeedReminderIntervalMinutes > 0 {
+                    scheduleFeedReminder(from: start, afterMinutes: nextFeedReminderIntervalMinutes)
+                }
             }
         }
         .sheet(isPresented: $showingFeedReminder) {
-            NextFeedReminderEditor(initialDate: nextFeedReminderDate ?? Calendar.current.date(byAdding: .hour, value: 3, to: .now) ?? .now) { date in
-                saveNextFeedReminder(date)
+            NextFeedReminderEditor(
+                lastFeedDate: lastFeed?.startedAt,
+                initialMinutes: nextFeedReminderIntervalMinutes > 0 ? nextFeedReminderIntervalMinutes : 180
+            ) { minutes in
+                saveNextFeedReminder(afterMinutes: minutes)
             }
         }
         .alert("Notifications unavailable", isPresented: Binding(
@@ -511,29 +518,37 @@ struct ContentView: View {
         return "In \(max(1, minutes)) min"
     }
 
-    private func saveNextFeedReminder(_ date: Date) {
+    private func saveNextFeedReminder(afterMinutes minutes: Int) {
+        let baseDate = lastFeed?.startedAt ?? .now
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             DispatchQueue.main.async {
                 guard granted else {
                     reminderPermissionMessage = "Allow notifications for OttoTracker in iPhone Settings to receive feeding reminders."
                     return
                 }
-                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["otto.next-feed"])
-                let content = UNMutableNotificationContent()
-                content.title = "Feeding time"
-                content.body = "It's time for your baby's next feeding."
-                content.sound = .default
-                let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-                let request = UNNotificationRequest(identifier: "otto.next-feed", content: content, trigger: trigger)
-                UNUserNotificationCenter.current().add(request) { error in
-                    DispatchQueue.main.async {
-                        if let error {
-                            reminderPermissionMessage = "The feeding reminder couldn't be scheduled: \(error.localizedDescription)"
-                        } else {
-                            nextFeedReminderTimestamp = date.timeIntervalSince1970
-                        }
-                    }
+                nextFeedReminderIntervalMinutes = minutes
+                scheduleFeedReminder(from: baseDate, afterMinutes: minutes)
+            }
+        }
+    }
+
+    private func scheduleFeedReminder(from feedDate: Date, afterMinutes minutes: Int) {
+        let reminderDate = feedDate.addingTimeInterval(TimeInterval(minutes * 60))
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["otto.next-feed"])
+        nextFeedReminderTimestamp = reminderDate.timeIntervalSince1970
+        guard reminderDate > .now else { return }
+
+        let content = UNMutableNotificationContent()
+        content.title = "Feeding time"
+        content.body = "It's time for your baby's next feeding."
+        content.sound = .default
+        let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminderDate)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        let request = UNNotificationRequest(identifier: "otto.next-feed", content: content, trigger: trigger)
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error {
+                DispatchQueue.main.async {
+                    reminderPermissionMessage = "The feeding reminder couldn't be scheduled: \(error.localizedDescription)"
                 }
             }
         }
@@ -728,40 +743,62 @@ struct ContentView: View {
 
 struct NextFeedReminderEditor: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var reminderDate: Date
-    let onSave: (Date) -> Void
+    @State private var intervalMinutes: Int
+    let lastFeedDate: Date?
+    let onSave: (Int) -> Void
 
-    init(initialDate: Date, onSave: @escaping (Date) -> Void) {
-        _reminderDate = State(initialValue: max(initialDate, .now))
+    init(lastFeedDate: Date?, initialMinutes: Int, onSave: @escaping (Int) -> Void) {
+        self.lastFeedDate = lastFeedDate
+        _intervalMinutes = State(initialValue: min(480, max(30, initialMinutes)))
         self.onSave = onSave
+    }
+
+    private var estimatedReminderDate: Date {
+        (lastFeedDate ?? .now).addingTimeInterval(TimeInterval(intervalMinutes * 60))
+    }
+
+    private var intervalLabel: String {
+        let hours = intervalMinutes / 60
+        let minutes = intervalMinutes % 60
+        if minutes == 0 { return "\(hours) hr" }
+        if hours == 0 { return "\(minutes) min" }
+        return "\(hours) hr \(minutes) min"
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Next feeding") {
-                    DatePicker(
-                        "Remind me at",
-                        selection: $reminderDate,
-                        in: Date.now...,
-                        displayedComponents: [.date, .hourAndMinute]
-                    )
-                }
-                Section {
-                    Text("OttoTracker will send a notification at this time and show a live countdown below the Feed heading.")
+                Section("Time after last feed") {
+                    Picker("Remind me after", selection: $intervalMinutes) {
+                        ForEach(Array(stride(from: 30, through: 480, by: 30)), id: \.self) { minutes in
+                            let hours = minutes / 60
+                            let remainder = minutes % 60
+                            Text(remainder == 0 ? "\(hours) hour\(hours == 1 ? "" : "s")" : (hours == 0 ? "30 minutes" : "\(hours) hr 30 min"))
+                                .tag(minutes)
+                        }
+                    }
+                    if let lastFeedDate {
+                        LabeledContent("Last feed", value: lastFeedDate.formatted(date: .omitted, time: .shortened))
+                    } else {
+                        Text("No feed has been logged yet. The timer will start from now.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    LabeledContent("Reminder time", value: estimatedReminderDate.formatted(date: .omitted, time: .shortened))
+                    Text("The reminder is calculated from the last logged feed. Logging another bottle or solids entry resets the countdown.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Next feeding reminder")
+            .navigationTitle("Feeding timer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Set reminder") {
-                        onSave(reminderDate)
+                    Button("Set timer") {
+                        onSave(intervalMinutes)
                         dismiss()
                     }
                     .fontWeight(.semibold)
