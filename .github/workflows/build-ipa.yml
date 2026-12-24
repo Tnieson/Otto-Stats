@@ -1,3 +1,4 @@
+# Build trigger after fixing the app icon generator.
 name: Build iOS IPA
 
 on:
