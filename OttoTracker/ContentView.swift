@@ -267,7 +267,7 @@ struct ContentView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 12) {
-                    Image(systemName: "baby.fill")
+                    Image(systemName: "figure.child")
                         .font(.system(size: 25, weight: .medium))
                         .foregroundStyle(Color(red: 0.25, green: 0.43, blue: 0.57))
                         .frame(width: 58, height: 58)
@@ -310,7 +310,7 @@ struct ContentView: View {
                     quickActionCard(title: "Sleep", symbol: "moon.fill", tint: Color(red: 0.78, green: 0.87, blue: 0.94)) {
                         activeSleep == nil ? startTimer("Sleep") : stopTimer(activeSleep!)
                     } add: { openLogger("Sleep") }
-                    quickActionCard(title: "Diaper", symbol: "figure.dress.baby", tint: Color(red: 0.84, green: 0.90, blue: 0.70)) {
+                    quickActionCard(title: "Diaper", symbol: "drop.fill", tint: Color(red: 0.84, green: 0.90, blue: 0.70)) {
                         openLogger("Diaper")
                     } add: { openLogger("Diaper") }
                     quickActionCard(title: "Notes", symbol: "note.text", tint: Color(red: 0.98, green: 0.83, blue: 0.70)) {
