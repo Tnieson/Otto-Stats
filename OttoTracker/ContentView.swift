@@ -43,12 +43,9 @@ struct ContentView: View {
             NavigationStack { trendsView }
                 .tabItem { Label("Trends", systemImage: "chart.bar.xaxis") }
                 .tag(2)
-            NavigationStack { guidesView }
+            NavigationStack { accountView }
                 .tabItem { Label("More", systemImage: "ellipsis") }
                 .tag(3)
-            NavigationStack { accountView }
-                .tabItem { Label("Settings", systemImage: "gearshape") }
-                .tag(4)
         }
         .tint(Color(red: 0.25, green: 0.55, blue: 0.73))
         .sheet(isPresented: $showingLogger) {
@@ -806,6 +803,11 @@ struct ContentView: View {
                 }
             }
             Section("Care tools") {
+                NavigationLink {
+                    guidesView
+                } label: {
+                    Label("Baby care guides", systemImage: "book.closed")
+                }
                 NavigationLink {
                     ReminderCenter()
                 } label: {
