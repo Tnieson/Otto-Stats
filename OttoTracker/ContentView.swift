@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var showingLogger = false
     @State private var loggerKind = "Bottle"
     @State private var now = Date.now
+    @State private var feedExpanded = true
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var todayRecords: [ActivityRecord] {
@@ -28,11 +29,11 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack { todayView }
-                .tabItem { Label("Today", systemImage: "sun.max") }
+            NavigationStack { activityHomeView }
+                .tabItem { Label("Activity", systemImage: "list.bullet") }
                 .tag(0)
             NavigationStack { activityView }
-                .tabItem { Label("Activity", systemImage: "list.bullet") }
+                .tabItem { Label("History", systemImage: "calendar") }
                 .tag(1)
             NavigationStack { trendsView }
                 .tabItem { Label("Trends", systemImage: "chart.bar.xaxis") }
@@ -240,6 +241,247 @@ struct ContentView: View {
         .background(.background, in: RoundedRectangle(cornerRadius: 18))
     }
 
+    private var activityHomeView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text(babies.first?.name ?? "Your baby")
+                            .font(.largeTitle.weight(.semibold))
+                    }
+                    Spacer()
+                    Image(systemName: "person.crop.circle.fill")
+                        .font(.system(size: 42))
+                        .foregroundStyle(Color(red: 0.55, green: 0.67, blue: 0.59))
+                }
+                if activeSleep != nil || activePumping != nil {
+                    activeTimerBanner
+                }
+                feedFeatureCard
+                naraActivityCard(
+                    title: "Sleep",
+                    subtitle: sleepSubtitle,
+                    detail: activeSleep == nil ? lastSubtitle(for: "Sleep", empty: "No sleep session yet") : "Currently sleeping",
+                    symbol: "moon.stars.fill",
+                    header: Color(red: 0.84, green: 0.90, blue: 0.96),
+                    actionKind: "Sleep"
+                )
+                naraActivityCard(
+                    title: "Pump",
+                    subtitle: lastSubtitle(for: "Pumping", empty: "Track a pumping session"),
+                    detail: lastSubtitle(for: "Pumping", empty: "No pumping session logged yet"),
+                    symbol: "drop.fill",
+                    header: Color(red: 0.96, green: 0.86, blue: 0.88),
+                    actionKind: "Pumping"
+                )
+                naraActivityCard(
+                    title: "Diaper",
+                    subtitle: lastSubtitle(for: "Diaper", empty: "No diaper change yet"),
+                    detail: "\(todayRecords.filter { $0.kind == "Diaper" }.count) changes today",
+                    symbol: "leaf.fill",
+                    header: Color(red: 0.87, green: 0.92, blue: 0.85),
+                    actionKind: "Diaper"
+                )
+                naraActivityCard(
+                    title: "Solids",
+                    subtitle: lastSubtitle(for: "Solids", empty: "No solid foods logged yet"),
+                    detail: "\(todayRecords.filter { $0.kind == "Solids" }.count) meals today",
+                    symbol: "carrot.fill",
+                    header: Color(red: 0.98, green: 0.91, blue: 0.75),
+                    actionKind: "Solids"
+                )
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("Today's activity").font(.title3.weight(.semibold))
+                        Spacer()
+                        Button("See history") { selectedTab = 1 }
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    if todayRecords.isEmpty {
+                        emptyState
+                    } else {
+                        ForEach(Array(todayRecords.prefix(4))) { record in
+                            ActivityRow(record: record)
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 28)
+        }
+        .background(Color(red: 0.98, green: 0.97, blue: 0.94))
+        .environment(\.colorScheme, .light)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { openLogger("Bottle") } label: {
+                    Image(systemName: "plus.circle.fill").font(.title2)
+                }
+                .accessibilityLabel("Add bottle")
+            }
+        }
+    }
+
+    private var feedFeatureCard: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "waterbottle.fill")
+                    .font(.system(size: 20, weight: .medium))
+                Text("Feed")
+                    .font(.system(size: 21, weight: .semibold, design: .serif))
+                Spacer()
+                Button { openLogger("Bottle") } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background(Color(red: 0.28, green: 0.48, blue: 0.37), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add bottle feeding")
+            }
+            .foregroundStyle(Color(red: 0.34, green: 0.30, blue: 0.22))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .background(Color(red: 0.97, green: 0.90, blue: 0.70))
+
+            VStack(alignment: .leading, spacing: 13) {
+                HStack(alignment: .center, spacing: 12) {
+                    Image(systemName: "waterbottle")
+                        .font(.system(size: 27, weight: .regular))
+                        .foregroundStyle(Color(red: 0.48, green: 0.42, blue: 0.30))
+                        .frame(width: 54, height: 62)
+                        .background(Color(red: 0.99, green: 0.97, blue: 0.91), in: RoundedRectangle(cornerRadius: 14))
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Last feeding")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        if let lastFeed {
+                            Text(lastFeed.details.isEmpty ? "Bottle" : lastFeed.details)
+                                .font(.headline)
+                                .foregroundStyle(.primary)
+                            Text(lastFeed.startedAt.formatted(date: .omitted, time: .shortened))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("No feeding logged yet")
+                                .font(.headline)
+                                .foregroundStyle(.primary)
+                            Text("Add a bottle to start your log")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    if let lastFeed, !lastFeed.details.isEmpty {
+                        Text(lastFeed.details.components(separatedBy: " · ").last ?? "")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(Color(red: 0.36, green: 0.32, blue: 0.24))
+                            .multilineTextAlignment(.trailing)
+                            .lineLimit(2)
+                    }
+                }
+                HStack {
+                    Label("\(todayRecords.filter { $0.kind == "Bottle" }.count) today", systemImage: "clock")
+                    Spacer()
+                    Text("Bottle feeding")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+                if feedExpanded {
+                    Divider()
+                    VStack(spacing: 10) {
+                        ForEach(Array(records.filter { $0.kind == "Bottle" || $0.kind == "Solids" }.prefix(3))) { record in
+                            HStack(alignment: .center) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(record.kind == "Bottle" ? "Bottle" : "Solids")
+                                        .font(.subheadline.weight(.medium))
+                                    Text(record.details.isEmpty ? "No additional details" : record.details)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer()
+                                Text(record.startedAt.formatted(date: .omitted, time: .shortened))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        if records.filter({ $0.kind == "Bottle" || $0.kind == "Solids" }).isEmpty {
+                            Text("Your feeding entries will appear here.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
+                Button { withAnimation(.easeInOut(duration: 0.2)) { feedExpanded.toggle() } } label: {
+                    HStack {
+                        Text(feedExpanded ? "Show Less" : "Show More")
+                        Spacer()
+                        Image(systemName: feedExpanded ? "chevron.up" : "chevron.down")
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color(red: 0.30, green: 0.46, blue: 0.36))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(16)
+            .background(Color.white)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.black.opacity(0.045), lineWidth: 1))
+        .shadow(color: .black.opacity(0.035), radius: 7, y: 2)
+    }
+
+    private var lastFeed: ActivityRecord? {
+        records.first { $0.kind == "Bottle" || $0.kind == "Solids" }
+    }
+
+    private func naraActivityCard(title: String, subtitle: String, detail: String, symbol: String, header: Color, actionKind: String) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol).font(.system(size: 19, weight: .medium))
+                Text(title).font(.system(size: 20, weight: .semibold, design: .serif))
+                Spacer()
+                Button { openLogger(actionKind) } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Color(red: 0.28, green: 0.48, blue: 0.37), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add \(title)")
+            }
+            .foregroundStyle(Color(red: 0.34, green: 0.30, blue: 0.22))
+            .padding(.horizontal, 15)
+            .padding(.vertical, 11)
+            .background(header)
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(subtitle).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: symbol)
+                    .font(.system(size: 25, weight: .regular))
+                    .foregroundStyle(Color(red: 0.48, green: 0.48, blue: 0.43).opacity(0.8))
+            }
+            .padding(15)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).stroke(Color.black.opacity(0.045), lineWidth: 1))
+    }
+
     private var activityView: some View {
         List {
             if records.isEmpty {
@@ -252,7 +494,7 @@ struct ContentView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Activity")
+        .navigationTitle("History")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { openLogger("Bottle") } label: { Image(systemName: "plus") }
@@ -431,7 +673,7 @@ struct ActivityLogger: View {
     ]
     let onSave: (String, String, Date, Date?) -> Void
 
-    private let kinds = ["Breastfeeding", "Bottle", "Pumping", "Solids", "Diaper", "Sleep", "Growth", "Health", "Milestone", "Routine", "Note"]
+    private let kinds = ["Bottle", "Pumping", "Solids", "Diaper", "Sleep", "Growth", "Health", "Milestone", "Routine", "Note"]
 
     init(initialKind: String, onSave: @escaping (String, String, Date, Date?) -> Void) {
         _kind = State(initialValue: initialKind)
@@ -487,12 +729,6 @@ struct ActivityLogger: View {
                             Text("Dirty").tag("Dirty")
                             Text("Both").tag("Wet + dirty")
                             Text("Dry").tag("Dry")
-                        }
-                    } else if kind == "Breastfeeding" {
-                        Picker("Side", selection: $details) {
-                            Text("Left side").tag("Left side")
-                            Text("Right side").tag("Right side")
-                            Text("Both sides").tag("Both sides")
                         }
                     } else {
                         TextField(detailsPrompt, text: $details, axis: .vertical).lineLimit(2...4)
